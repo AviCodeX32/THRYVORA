@@ -13,7 +13,7 @@ import { ensureDemoUser, optionalAuthMiddleware } from "./services/authService.j
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const allowedOrigins = (
-  process.env.FRONTEND_ORIGIN?.trim() || "http://localhost:8080,http://localhost:5173,http://localhost:3000"
+  process.env.FRONTEND_ORIGIN
 )
   .split(",")
   .map((s) => s.trim())
