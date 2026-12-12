@@ -12,24 +12,54 @@ import { ensureDemoUser, optionalAuthMiddleware } from "./services/authService.j
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
-const allowedOrigins = (
-  process.env.FRONTEND_ORIGIN
+
+function normalizeOrigin(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\/+$/, "");
+}
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  "http://localhost:8080",
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "https://thryvora.vercel.app",
+];
+
+const envOrigins = (
+  process.env.FRONTEND_ORIGIN ||
+  process.env.CORS_ORIGIN ||
+  ""
 )
   .split(",")
-  .map((s) => s.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error(`CORS origin not allowed: ${origin}`));
-    },
-    credentials: true,
-  })
+const allowedOrigins = Array.from(
+  new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins])
 );
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    const cleanOrigin = normalizeOrigin(origin);
+    if (
+      allowedOrigins.includes("*") ||
+      allowedOrigins.includes(cleanOrigin) ||
+      /^https:\/\/thryvora(-[a-z0-9-]+)?\.vercel\.app$/i.test(cleanOrigin)
+    ) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "x-payment-tx"],
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/health", (req, res) => {
