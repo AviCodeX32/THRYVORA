@@ -1,11 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard,
   Sparkles,
   ShieldCheck,
   SlidersHorizontal,
   ArrowLeftRight,
+  LockKeyhole,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,12 +22,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { useDemo } from "./demo-provider";
 import { Brand } from "./brand";
+import { guardPayApi } from "@/lib/api-service";
 const navigation = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/assistant", label: "AI Assistant", icon: Sparkles },
   { to: "/approvals", label: "Payment Approvals", icon: ShieldCheck },
   { to: "/permissions", label: "Spending Permissions", icon: SlidersHorizontal },
   { to: "/transactions", label: "Transaction History", icon: ArrowLeftRight },
+  { to: "/security", label: "Security & Web3", icon: LockKeyhole },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 export function AppShell({ children }: { children: ReactNode }) {
@@ -35,9 +38,30 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobile, setMobile] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [profile, setProfile] = useState(false);
-  const { theme, toggleTheme, proposals, name } = useDemo();
+  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
+  const { theme, toggleTheme, proposals, name, user, logout } = useDemo();
+  const initials = (user?.name || name || "TH")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("") || "TH";
   const pending = proposals.filter((p) => p.status === "Pending").length;
   const current = navigation.find((n) => n.to === path);
+  useEffect(() => {
+    let active = true;
+    guardPayApi
+      .getHealth()
+      .then(() => {
+        if (active) setBackendStatus("online");
+      })
+      .catch(() => {
+        if (active) setBackendStatus("offline");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <div className="app-shell">
       {mobile && (
@@ -110,9 +134,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden sm:inline text-muted-foreground text-xs">Overview</span>
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
-            <span className="hidden sm:flex status text-primary border border-primary/20 bg-primary/5">
-              <span className="w-1 h-1 rounded-full bg-primary" /> Demo mode
-            </span>
+            <Link
+              to="/security"
+              className="hidden sm:flex status text-primary border border-primary/20 bg-primary/5"
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  backendStatus === "online"
+                    ? "bg-emerald-400"
+                    : backendStatus === "offline"
+                      ? "bg-red-400"
+                      : "bg-primary"
+                }`}
+              />
+              {backendStatus === "online"
+                ? "GuardPay API Live"
+                : backendStatus === "offline"
+                  ? "Backend Offline"
+                  : "Checking API..."}
+            </Link>
             <Button
               variant="ghost"
               size="icon"
@@ -154,11 +194,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => setProfile(!profile)}
                 aria-label="Open profile menu"
               >
-                <span className="icon-box teal text-xs font-bold h-8 w-8">AS</span>
+                <span className="icon-box teal text-xs font-bold h-8 w-8">{initials}</span>
                 <span className="hidden md:block text-left">
-                  <span className="block text-xs">{name}</span>
+                  <span className="block text-xs">{user?.name || name}</span>
                   <span className="block text-[10px] text-muted-foreground font-normal mt-0.5">
-                    Personal account
+                    {user?.isDemo ? "Demo account" : user ? user.email : "Guest"}
                   </span>
                 </span>
                 <ChevronDown size={13} />
@@ -171,8 +211,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </Link>
                   </Button>
                   <Button asChild variant="ghost" className="w-full justify-start">
-                    <Link to="/login">
-                      <LogOut /> Demo logout
+                    <Link
+                      to="/login"
+                      onClick={() => {
+                        setProfile(false);
+                        logout();
+                      }}
+                    >
+                      <LogOut /> Sign out
                     </Link>
                   </Button>
                 </div>

@@ -15,11 +15,13 @@ import { Button } from "./ui/button";
 import { Brand } from "./brand";
 import { useDemo } from "./demo-provider";
 import { toast } from "sonner";
+
 export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
-  const { theme, toggleTheme, setName } = useDemo();
+  const { theme, toggleTheme, loginWithEmail, registerWithEmail, loginAsDemo } = useDemo();
   const navigate = useNavigate();
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
@@ -29,11 +31,12 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
     confirm: "",
     terms: false,
   });
+
   const submit = async () => {
     setError("");
     if (mode === "register") {
-      if (form.password.length < 8) {
-        setError("Use at least 8 characters for your demo password.");
+      if (form.password.length < 6) {
+        setError("Use at least 6 characters for your password.");
         return;
       }
       if (form.password !== form.confirm) {
@@ -41,26 +44,48 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
         return;
       }
       if (!form.terms) {
-        setError("Please accept the demo terms to continue.");
+        setError("Please accept the terms to continue.");
         return;
       }
     }
+
     setBusy(true);
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    setBusy(false);
-    setForm((prev) => ({ ...prev, password: "", confirm: "" }));
-    if (mode === "forgot") {
-      setDone(true);
-      return;
+    try {
+      if (mode === "forgot") {
+        setDone(true);
+        return;
+      }
+
+      if (mode === "login") {
+        const loggedUser = await loginWithEmail(form.email, form.password);
+        toast.success(`Signed in as ${loggedUser.name}`);
+      } else {
+        const createdUser = await registerWithEmail(form.name, form.email, form.password);
+        toast.success(`Account created and saved for ${createdUser.name}`);
+      }
+      setForm((prev) => ({ ...prev, password: "", confirm: "" }));
+      await navigate({ to: "/" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed");
+    } finally {
+      setBusy(false);
     }
-    if (mode === "register") setName(form.name);
-    toast.success(
-      mode === "login"
-        ? "Demo workspace opened. No authentication was performed."
-        : "Demo account created for this session only.",
-    );
-    await navigate({ to: "/" });
   };
+
+  const handleDemoLogin = async () => {
+    setError("");
+    setDemoBusy(true);
+    try {
+      const demoUser = await loginAsDemo();
+      toast.success(`Logged into ${demoUser.name} (${demoUser.email})`);
+      await navigate({ to: "/" });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Demo login failed");
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
   return (
     <div className="auth-layout">
       <section className="auth-art">
@@ -76,8 +101,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
             Uncompromising control.
           </h1>
           <p className="text-muted-foreground mt-5 max-w-md leading-7">
-            Delegate the everyday. Review every proposal. Let your intent lead, while your money
-            stays yours.
+            Delegate research and budgeted payments to GuardPay AI while your Policy Firewall and
+            explicit approval keep every dollar protected.
           </p>
           <div className="flex gap-6 mt-8 text-xs text-muted-foreground">
             <span className="flex items-center gap-2">
@@ -91,7 +116,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
           </div>
         </div>
         <p className="subtext text-[10px]">
-          THRYVORA · Frontend-only demonstration · No real payments
+          THRYVORA × GuardPay AI · Email &amp; Password Auth + Instant Demo Account
         </p>
       </section>
       <section className="flex flex-col px-7 sm:px-16 py-8">
@@ -107,20 +132,20 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
           {done ? (
             <>
               <CheckCircle2 size={40} className="text-primary mb-5" />
-              <h2 className="text-2xl font-semibold">Request demonstrated</h2>
+              <h2 className="text-2xl font-semibold">Reset guidance</h2>
               <p className="subtext mt-4">
-                In a connected product, a reset link would be sent to your email. This prototype
-                does not send emails or reset passwords.
+                Email-based password reset delivery is not enabled in this hackathon build. You can
+                create a new account or sign in instantly with the Demo Account.
               </p>
               <Button asChild className="mt-6 w-full">
                 <Link to="/login">
-                  Back to demo login <ArrowRight />
+                  Back to login <ArrowRight />
                 </Link>
               </Button>
             </>
           ) : (
             <>
-              <span className="status text-primary mb-4">Demo experience</span>
+              <span className="status text-primary mb-4">Email &amp; Password Authentication</span>
               <h2 className="text-[28px] font-semibold">
                 {mode === "login"
                   ? "Welcome back"
@@ -130,10 +155,10 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
               </h2>
               <p className="text-muted-foreground mt-3 text-sm">
                 {mode === "login"
-                  ? "Your financial command centre awaits."
+                  ? "Sign in with your email and password, or use the Demo Account."
                   : mode === "register"
-                    ? "Start with intent. Stay in control."
-                    : "Let’s get you back to your workspace."}
+                    ? "Your account and sessions are saved in the database."
+                    : "Return to login or continue with the Demo Account."}
               </p>
               <form
                 className="mt-8 space-y-5"
@@ -173,8 +198,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
                         <input
                           className="w-full pr-12"
                           type={show ? "text" : "password"}
-                          placeholder="Enter a demo password"
-                          autoComplete="off"
+                          placeholder="Enter your password"
+                          autoComplete={mode === "login" ? "current-password" : "new-password"}
                           required
                           value={form.password}
                           onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -196,21 +221,17 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
                         Confirm password
                         <input
                           type={show ? "text" : "password"}
-                          autoComplete="off"
+                          autoComplete="new-password"
                           required
                           className="block w-full mt-2"
-                          placeholder="Re-enter demo password"
+                          placeholder="Re-enter password"
                           value={form.confirm}
                           onChange={(e) => setForm({ ...form, confirm: e.target.value })}
                         />
                       </label>
                     )}
                     {mode === "login" ? (
-                      <div className="flex justify-between text-xs">
-                        <label className="flex items-center gap-2 text-muted-foreground">
-                          <input type="checkbox" />
-                          Remember me (demo)
-                        </label>
+                      <div className="flex justify-end text-xs">
                         <Link to="/forgot-password" className="text-primary">
                           Forgot password?
                         </Link>
@@ -223,7 +244,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
                           checked={form.terms}
                           onChange={(e) => setForm({ ...form, terms: e.target.checked })}
                         />
-                        <span>I accept the demo terms. No real account is created.</span>
+                        <span>I accept the terms and want my account stored in the database.</span>
                       </label>
                     )}
                   </>
@@ -233,49 +254,61 @@ export function AuthPage({ mode }: { mode: "login" | "register" | "forgot" }) {
                     {error}
                   </p>
                 )}
-                <Button type="submit" className="w-full h-11" disabled={busy}>
+                <Button type="submit" className="w-full h-11" disabled={busy || demoBusy}>
                   {busy ? (
                     <LoaderCircle className="animate-spin" />
                   ) : (
                     <>
                       {mode === "login"
-                        ? "Log in to demo"
+                        ? "Sign in with email"
                         : mode === "register"
-                          ? "Create demo account"
-                          : "Demonstrate reset request"}
+                          ? "Create account"
+                          : "Continue"}
                       <ArrowRight />
                     </>
                   )}
                 </Button>
               </form>
+
+              {mode !== "forgot" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-11 mt-3"
+                  disabled={busy || demoBusy}
+                  onClick={() => void handleDemoLogin()}
+                >
+                  {demoBusy ? (
+                    <LoaderCircle className="animate-spin" />
+                  ) : (
+                    <>
+                      <Sparkles size={15} className="text-primary" />
+                      Continue with Demo Account
+                    </>
+                  )}
+                </Button>
+              )}
+
               <p className="text-xs text-center mt-6 text-muted-foreground">
                 {mode === "login" ? (
                   <>
                     New to THRYVORA?{" "}
                     <Link className="text-primary" to="/register">
-                      Create a demo account
+                      Create an account
                     </Link>
                   </>
                 ) : (
                   <>
-                    Already have a demo account?{" "}
+                    Already have an account?{" "}
                     <Link className="text-primary" to="/login">
-                      Log in
+                      Sign in
                     </Link>
                   </>
                 )}
               </p>
-              {mode === "login" && (
-                <Button variant="link" asChild className="w-full mt-3 text-xs">
-                  <Link to="/">
-                    Explore the demo without logging in <ArrowRight />
-                  </Link>
-                </Button>
-              )}
               <p className="subtext text-[10px] text-center mt-8 border-t border-border pt-5">
-                Frontend demo only. No authentication, verification, or emails.
-                <br />
-                Use made-up details, never your real password.
+                Demo account (`demo@thryvora.ai`) logs in automatically on first visit and persists
+                sessions in the database.
               </p>
             </>
           )}

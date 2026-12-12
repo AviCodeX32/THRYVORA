@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { User, Bell, ShieldCheck, Sun, Moon, Save, LogOut, Info } from "lucide-react";
 import { toast } from "sonner";
@@ -8,16 +8,26 @@ import { Button } from "./ui/button";
 import { Switch } from "./ui/switch";
 import { DemoNotice } from "./payment-ui";
 export function SettingsPage() {
-  const { name, setName, theme, toggleTheme } = useDemo();
-  const [profile, setProfile] = useState({ name, email: "abhay.sharma@example.com" });
-  const [prefs, setPrefs] = useState<Record<string, boolean>>({
-    "Payment proposals": true,
-    "Transaction updates": true,
-    "Budget alerts": true,
-    "Weekly summary": false,
-    "Require approval for every payment": true,
-    "Show permission warnings": true,
+  const {
+    name,
+    setName,
+    user,
+    updateUserProfile,
+    logout,
+    theme,
+    toggleTheme,
+    preferences: prefs,
+    setPreferences: setPrefs,
+  } = useDemo();
+  const [profile, setProfile] = useState({
+    name: user?.name || name,
+    email: user?.email || "demo@thryvora.ai",
   });
+  useEffect(() => {
+    if (user) {
+      setProfile({ name: user.name, email: user.email });
+    }
+  }, [user]);
   return (
     <AppShell>
       <div className="mb-7">
@@ -36,21 +46,42 @@ export function SettingsPage() {
               Profile information
             </h2>
             <div className="flex items-center gap-4 my-6">
-              <span className="icon-box teal h-14 w-14 text-lg font-semibold">AS</span>
+              <span className="icon-box teal h-14 w-14 text-lg font-semibold">
+                {(user?.name || name || "TH")
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase() || "")
+                  .join("") || "TH"}
+              </span>
               <div>
-                <p className="font-semibold">{name}</p>
-                <p className="subtext">Personal demo account</p>
+                <p className="font-semibold">{user?.name || name}</p>
+                <p className="subtext">
+                  {user?.isDemo ? "Auto-logged Demo Account" : user ? user.email : "Personal account"}
+                </p>
               </div>
             </div>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (!profile.name.trim()) {
                   toast.error("Please enter your name.");
                   return;
                 }
-                setName(profile.name.trim());
-                toast.success("Demo profile updated for this session.");
+                if (user) {
+                  try {
+                    await updateUserProfile({
+                      name: profile.name.trim(),
+                      email: profile.email.trim(),
+                    });
+                    toast.success("Profile saved to database.");
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Failed to save profile");
+                  }
+                } else {
+                  setName(profile.name.trim());
+                  toast.success("Profile updated.");
+                }
               }}
               className="space-y-5"
             >
@@ -180,9 +211,9 @@ export function SettingsPage() {
               Frontend-only hackathon demonstration.
             </p>
             <Button asChild variant="outline" className="mt-5">
-              <Link to="/login">
+              <Link to="/login" onClick={() => logout()}>
                 <LogOut />
-                Log out of demo
+                Sign out
               </Link>
             </Button>
           </section>
