@@ -7,7 +7,6 @@ Express + Node.js ES Module backend for **GuardPay AI**: an autonomous Gemini re
 ```text
 server/
 ├── package.json
-├── .env.example
 ├── README.md
 └── src/
     ├── index.js
@@ -15,17 +14,24 @@ server/
     │   ├── db.js
     │   └── web3.js
     ├── models/
-    │   └── Session.js
+    │   ├── ChatThread.js
+    │   ├── Session.js
+    │   ├── User.js
+    │   └── WorkspaceState.js
     ├── middleware/
     │   └── x402Paywall.js
     ├── services/
+    │   ├── agentOrchestrator.js
+    │   ├── authService.js
     │   ├── policyFirewall.js
-    │   ├── web3Service.js
-    │   └── agentOrchestrator.js
+    │   └── web3Service.js
     └── routes/
         ├── agentRoutes.js
+        ├── authRoutes.js
+        ├── chatRoutes.js
         ├── dataRoutes.js
-        └── reportRoutes.js
+        ├── reportRoutes.js
+        └── workspaceRoutes.js
 ```
 
 ## Setup
@@ -35,7 +41,7 @@ server/
    cd server
    npm install
    ```
-2. Copy `.env.example` to `.env` and fill in your credentials:
+2. Create `server/.env` with your credentials:
    - `GEMINI_API_KEY`
    - `AGENT_PRIVATE_KEY`
    - `PROVIDER_WALLET_ADDRESS`
@@ -78,9 +84,9 @@ server/
 1. **Backend (`server/` on Render / Railway / Fly.io):**
    - Build command: `npm install`
    - Start command: `npm start`
-   - Copy all variables from `server/.env.example`, set `NODE_ENV=production`, generate a strong `AUTH_SECRET`, add your deployed frontend URL to `FRONTEND_ORIGIN`, and whitelist your host/IP in MongoDB Atlas Network Access.
-2. **Frontend (`client/frontend/` on Vercel / Netlify):**
-   - Set `VITE_API_BASE_URL` to your deployed backend URL (see `client/frontend/.env.example`).
+   - Set `NODE_ENV=production`, generate a strong `AUTH_SECRET`, add your deployed frontend URL to `FRONTEND_ORIGIN`, and whitelist your host/IP in MongoDB Atlas Network Access.
+2. **Frontend (`frontend/` on Vercel / Netlify):**
+   - Set `VITE_API_BASE_URL` to your deployed backend URL.
 
 ## Verification `curl` Commands
 

@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Build outputs & logs
+dist/
+dist-ssr/
+.output/
+.vinxi/
+.nitro/
+*.log
