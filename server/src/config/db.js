@@ -2,10 +2,12 @@ import mongoose from "mongoose";
 
 let dbConnected = false;
 let lastDbError = null;
+let reconnectTimer = null;
 
 /**
  * Connects to MongoDB if MONGODB_URI is provided.
- * Automatically falls back to the in-memory Map store when blank or unreachable.
+ * Automatically falls back to the in-memory Map store when blank or unreachable,
+ * and retries in the background every 30s if initial boot occurred before Atlas IP propagation.
  */
 export async function connectDB() {
   const uri = process.env.MONGODB_URI?.trim();
@@ -20,10 +22,15 @@ export async function connectDB() {
   try {
     await mongoose.connect(uri, {
       serverSelectionTimeoutMS: 5000,
+      dbName: process.env.MONGODB_DB_NAME?.trim() || "thryvora",
     });
     dbConnected = true;
     lastDbError = null;
-    console.log("[DB] Connected to MongoDB.");
+    if (reconnectTimer) {
+      clearInterval(reconnectTimer);
+      reconnectTimer = null;
+    }
+    console.log(`[DB] Connected to MongoDB (db: ${mongoose.connection.name}).`);
     return true;
   } catch (err) {
     dbConnected = false;
@@ -31,6 +38,25 @@ export async function connectDB() {
     console.warn(
       `[DB] Failed to connect to MongoDB (${err.message}). Falling back to in-memory Map store.`
     );
+    if (!reconnectTimer) {
+      reconnectTimer = setInterval(async () => {
+        if (isDbConnected()) return;
+        try {
+          await mongoose.connect(uri, {
+            serverSelectionTimeoutMS: 5000,
+            dbName: process.env.MONGODB_DB_NAME?.trim() || "thryvora",
+          });
+          dbConnected = true;
+          lastDbError = null;
+          clearInterval(reconnectTimer);
+          reconnectTimer = null;
+          console.log(`[DB] Reconnected to MongoDB (db: ${mongoose.connection.name}).`);
+        } catch (retryErr) {
+          lastDbError = retryErr.message;
+        }
+      }, 30_000);
+      reconnectTimer.unref?.();
+    }
     return false;
   }
 }
