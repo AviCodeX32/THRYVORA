@@ -69,6 +69,8 @@ function stepBadgeStyle(type: string) {
       return "text-amber-400 border-amber-500/30 bg-amber-500/10";
     case "HTTP_402_QUOTE":
       return "text-sky-400 border-sky-500/30 bg-sky-500/10";
+    case "RAG_RETRIEVAL":
+      return "text-violet-400 border-violet-500/30 bg-violet-500/10";
     default:
       return "text-primary border-primary/25 bg-primary/5";
   }
@@ -298,6 +300,11 @@ export function SecurityWeb3Page() {
                 <dt className="text-muted-foreground">Recorded Sessions</dt>
                 <dd className="font-mono">{sessions.length}</dd>
               </div>
+              {health.persistence === "in-memory" && health.dbError && (
+                <div className="pt-2 text-[11px] text-amber-400">
+                  MongoDB Atlas disconnected ({health.dbError}). Whitelist 0.0.0.0/0 in Atlas Network Access to persist to MongoDB.
+                </div>
+              )}
             </dl>
           ) : (
             <p className="text-xs text-red-400">

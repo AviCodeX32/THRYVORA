@@ -1,7 +1,7 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
-import { connectDB, isDbConnected } from "./config/db.js";
+import { connectDB, getDbError, isDbConnected } from "./config/db.js";
 import agentRoutes from "./routes/agentRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
@@ -63,10 +63,12 @@ app.options("*", cors(corsOptions));
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/health", (req, res) => {
+  const connected = isDbConnected();
   res.json({
     status: "ok",
     service: "GuardPay AI Backend",
-    persistence: isDbConnected() ? "mongodb" : "in-memory",
+    persistence: connected ? "mongodb" : "in-memory",
+    dbError: connected ? null : getDbError(),
     chainId: Number(process.env.CHAIN_ID || 84532),
   });
 });

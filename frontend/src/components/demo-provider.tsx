@@ -91,6 +91,30 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const autoSpentToday = autoSpentOn(transactions, new Date());
 
   const hydrateWorkspaceForUser = async (targetUser: AuthUser) => {
+    const emptyAutoRules: AutoRules = { ...defaultAutoRules };
+    const cleanState = {
+      proposals: targetUser.isDemo ? initialProposals : [],
+      transactions: targetUser.isDemo ? initialTransactions : [],
+      limits: defaults,
+      autoRules: targetUser.isDemo ? defaultAutoRules : emptyAutoRules,
+      approvedMerchants: targetUser.isDemo ? defaultApprovedMerchants : [],
+      restricted: targetUser.isDemo ? ["Unknown Store"] : [],
+      enabled: categories,
+      audit: [] as AuditRecord[],
+      preferences: defaultPreferences,
+    };
+
+    // Reset immediately so previous user's state never bleeds into a new account
+    setProposals(cleanState.proposals);
+    setTransactions(cleanState.transactions);
+    setLimits(cleanState.limits);
+    setAutoRules(cleanState.autoRules);
+    setApprovedMerchants(cleanState.approvedMerchants);
+    setRestricted(cleanState.restricted);
+    setEnabled(cleanState.enabled);
+    setAudit(cleanState.audit);
+    setPreferences(cleanState.preferences);
+
     try {
       const { workspace } = await workspaceApi.get();
       if (workspace) {
@@ -106,15 +130,15 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         if (workspace.preferences) setPreferences(workspace.preferences);
       } else {
         await workspaceApi.save({
-          proposals: initialProposals,
-          transactions: initialTransactions,
-          limits: defaults,
-          autoRules: defaultAutoRules as unknown as Record<string, unknown>,
-          approvedMerchants: defaultApprovedMerchants,
-          restricted: ["Unknown Store"],
-          enabled: categories,
-          audit: [],
-          preferences: defaultPreferences,
+          proposals: cleanState.proposals,
+          transactions: cleanState.transactions,
+          limits: cleanState.limits,
+          autoRules: cleanState.autoRules as unknown as Record<string, unknown>,
+          approvedMerchants: cleanState.approvedMerchants,
+          restricted: cleanState.restricted,
+          enabled: cleanState.enabled,
+          audit: cleanState.audit,
+          preferences: cleanState.preferences,
         });
       }
       hydratedUserIdRef.current = targetUser.userId;
@@ -201,6 +225,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     authStorage.markLoggedOut();
     hydratedUserIdRef.current = null;
     setUser(null);
+    setProposals([]);
+    setTransactions([]);
+    setAudit([]);
+    setApprovedMerchants([]);
+    setRestricted([]);
+    setLimits(defaults);
+    setAutoRules(defaultAutoRules);
+    setPreferences(defaultPreferences);
   };
 
   useEffect(() => {

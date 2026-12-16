@@ -87,6 +87,9 @@ export function AssistantPage() {
 
   // Load persisted AI chat history from database on mount / user change
   useEffect(() => {
+    setThreads([]);
+    setMessages([]);
+    setThreadId(createLocalThreadId());
     if (!user?.userId || !authStorage.getToken()) return;
     let active = true;
     chatApi
@@ -150,7 +153,9 @@ export function AssistantPage() {
         session.status === "AWAITING_APPROVAL"
           ? `Payment escalated for approval: ${session.pendingApproval?.toolName} ($${session.pendingApproval?.amountUsdc} USDC).`
           : session.status === "FAILED"
-            ? `Agent stopped with real backend error: ${session.error}`
+            ? session.finalReport
+              ? `${session.finalReport}\n\n[Onchain Notice: ${session.error}]`
+              : `Agent stopped with real backend error: ${session.error}`
             : session.finalReport || "Session completed.";
 
       const updatedMessages: Message[] = [
@@ -194,7 +199,9 @@ export function AssistantPage() {
                 ...m,
                 text:
                   updated.status === "FAILED"
-                    ? `Agent stopped with real backend error: ${updated.error}`
+                    ? updated.finalReport
+                      ? `${updated.finalReport}\n\n[Onchain Notice: ${updated.error}]`
+                      : `Agent stopped with real backend error: ${updated.error}`
                     : updated.finalReport || m.text,
                 liveSession: updated,
               }
@@ -353,7 +360,7 @@ export function AssistantPage() {
                 </h2>
                 <p className="subtext text-[10px]">
                   {liveMode
-                    ? "Gemini 3.8 Flash · Budget $0.50 USDC · Auto-approve $0.20 USDC"
+                    ? "Gemini Flash + RAG · Budget $0.50 USDC · Auto-approve $0.20 USDC"
                     : "Mock assistant · Your approval required"}
                 </p>
               </div>

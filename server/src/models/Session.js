@@ -8,6 +8,7 @@ const stepSchema = new mongoose.Schema(
       type: String,
       enum: [
         "PLANNING",
+        "RAG_RETRIEVAL",
         "FREE_TOOL",
         "HTTP_402_QUOTE",
         "FIREWALL_APPROVED",
@@ -39,6 +40,7 @@ const sessionSchema = new mongoose.Schema(
       default: "RUNNING",
     },
     prompt: { type: String, required: true },
+    ragContext: { type: String, default: "" },
     maxBudgetUsdc: { type: Number, required: true },
     autoApproveLimitUsdc: { type: Number, required: true },
     spentUsdc: { type: Number, default: 0 },
@@ -74,6 +76,7 @@ export async function createSession(data) {
     userEmail: data.userEmail ?? null,
     status: data.status || "RUNNING",
     prompt: data.prompt,
+    ragContext: data.ragContext || "",
     maxBudgetUsdc: Number(data.maxBudgetUsdc),
     autoApproveLimitUsdc: Number(data.autoApproveLimitUsdc),
     spentUsdc: Number(data.spentUsdc || 0),

@@ -14,6 +14,7 @@ export interface HealthResponse {
   status: string;
   service: string;
   persistence: "mongodb" | "in-memory";
+  dbError?: string | null;
   chainId: number;
 }
 
@@ -28,6 +29,7 @@ export interface WalletOverview {
 
 export type AgentStepType =
   | "PLANNING"
+  | "RAG_RETRIEVAL"
   | "FREE_TOOL"
   | "HTTP_402_QUOTE"
   | "FIREWALL_APPROVED"

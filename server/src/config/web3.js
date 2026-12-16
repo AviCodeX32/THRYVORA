@@ -72,7 +72,7 @@ export function getPublicClient() {
     const { rpcUrl } = getWeb3Config();
     cachedPublicClient = createPublicClient({
       chain: baseSepolia,
-      transport: http(rpcUrl),
+      transport: http(rpcUrl, { timeout: 15_000 }),
     });
   }
   return cachedPublicClient;
@@ -95,6 +95,6 @@ export function getWalletClient() {
   return createWalletClient({
     account,
     chain: baseSepolia,
-    transport: http(rpcUrl),
+    transport: http(rpcUrl, { timeout: 15_000 }),
   });
 }
